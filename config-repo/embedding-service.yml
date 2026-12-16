@@ -1,0 +1,22 @@
+server:
+  port: 8088
+spring:
+  application:
+    name: embedding-service
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+ai:
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    embedding-model: ${GEMINI_EMBEDDING_MODEL:text-embedding-004}
+  embedding:
+    dimensions: ${EMBEDDING_DIMENSIONS:768}
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true

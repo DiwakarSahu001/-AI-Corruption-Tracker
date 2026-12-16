@@ -1,0 +1,18 @@
+server:
+  port: 8089
+spring:
+  application:
+    name: rag-service
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+ai:
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    chat-model: ${GEMINI_CHAT_MODEL:gemini-2.0-flash}
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true

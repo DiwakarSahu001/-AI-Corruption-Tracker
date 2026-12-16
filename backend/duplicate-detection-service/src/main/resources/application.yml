@@ -1,0 +1,57 @@
+server:
+  port: ${DUPLICATE_SERVICE_PORT:8090}
+
+spring:
+  application:
+    name: duplicate-detection-service
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  datasource:
+    url: ${DUPLICATE_DB_URL:jdbc:postgresql://localhost:5439/corruption_duplicate}
+    username: ${DUPLICATE_DB_USERNAME:postgres}
+    password: ${DUPLICATE_DB_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: duplicate-detection-service-group
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+
+app:
+  kafka:
+    topics:
+      complaint-events: complaint-events
+  duplicate:
+    top-k: 10
+    high-threshold: 0.90
+    medium-threshold: 0.75
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+
+jwt:
+  secret: ${JWT_SECRET:ThisIsADevOnlySecretKeyThatIsAtLeast32BytesLongForHS256!!}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    root: INFO
+    com.corruptiontracker.duplicate: INFO

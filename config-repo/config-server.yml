@@ -1,0 +1,10 @@
+# Config Server specific (loaded only if Config Server uses Config Client - currently not)
+spring:
+  application:
+    name: config-server
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

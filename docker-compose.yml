@@ -1,0 +1,668 @@
+# Corruption Tracker – Phase 18 production-ready compose
+# Usage:
+#   cp .env.example .env   # edit secrets
+#   docker compose up -d --build
+# Gateway: http://localhost:8080
+# Eureka:  http://localhost:8761
+# Frontend (dev): cd frontend && npm run dev
+# Frontend (prod container): docker compose --profile frontend up -d
+
+services:
+  postgres-auth:
+    image: postgres:16-alpine
+    container_name: ct-postgres-auth
+    environment:
+      POSTGRES_DB: corruption_auth
+      POSTGRES_USER: ${DATABASE_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_auth_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d corruption_auth"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  postgres-user:
+    image: postgres:16-alpine
+    container_name: ct-postgres-user
+    environment:
+      POSTGRES_DB: corruption_user
+      POSTGRES_USER: ${DATABASE_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-postgres}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_user_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d corruption_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  postgres-complaint:
+    image: postgres:16-alpine
+    container_name: ct-postgres-complaint
+    environment:
+      POSTGRES_DB: corruption_complaint
+      POSTGRES_USER: ${DATABASE_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-postgres}
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_complaint_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d corruption_complaint"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  postgres-notification:
+    image: postgres:16-alpine
+    container_name: ct-postgres-notification
+    environment:
+      POSTGRES_DB: corruption_notification
+      POSTGRES_USER: ${DATABASE_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-postgres}
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgres_notification_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d corruption_notification"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  postgres-audit:
+    image: postgres:16-alpine
+    container_name: ct-postgres-audit
+    environment:
+      POSTGRES_DB: corruption_audit
+      POSTGRES_USER: ${DATABASE_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-postgres}
+    ports:
+      - "5436:5432"
+    volumes:
+      - postgres_audit_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d corruption_audit"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  postgres-embedding:
+    image: postgres:16-alpine
+    container_name: ct-postgres-embedding
+    environment:
+      POSTGRES_DB: corruption_embedding
+      POSTGRES_USER: ${DATABASE_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-postgres}
+    ports:
+      - "5437:5432"
+    volumes:
+      - postgres_embedding_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d corruption_embedding"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  postgres-rag:
+    image: postgres:16-alpine
+    container_name: ct-postgres-rag
+    environment:
+      POSTGRES_DB: corruption_rag
+      POSTGRES_USER: ${DATABASE_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-postgres}
+    ports:
+      - "5438:5432"
+    volumes:
+      - postgres_rag_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d corruption_rag"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  postgres-duplicate:
+    image: postgres:16-alpine
+    container_name: ct-postgres-duplicate
+    environment:
+      POSTGRES_DB: corruption_duplicate
+      POSTGRES_USER: ${DATABASE_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-postgres}
+    ports:
+      - "5439:5432"
+    volumes:
+      - postgres_duplicate_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d corruption_duplicate"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  postgres-analytics:
+    image: postgres:16-alpine
+    container_name: ct-postgres-analytics
+    environment:
+      POSTGRES_DB: corruption_analytics
+      POSTGRES_USER: ${DATABASE_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-postgres}
+    ports:
+      - "5440:5432"
+    volumes:
+      - postgres_analytics_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d corruption_analytics"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: ct-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  kafka:
+    image: apache/kafka:3.7.2
+    container_name: ct-kafka
+    ports:
+      - "9092:9094"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 1
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "9092"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: "40s"
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: ct-kafka-ui
+    ports:
+      - "8099:8080"
+    environment:
+      - KAFKA_CLUSTERS_0_NAME=local
+      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:9092
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+    profiles:
+      - ui
+
+  config-server:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/config-server/Dockerfile
+    container_name: ct-config-server
+    ports:
+      - "8888:8888"
+    environment:
+      - CONFIG_REPO_URI=file:///config-repo
+    volumes:
+      - ./config-repo:/config-repo:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8888/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  eureka-server:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/eureka-server/Dockerfile
+    container_name: ct-eureka-server
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api-gateway/Dockerfile
+    container_name: ct-api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 50s
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/auth-service/Dockerfile
+    container_name: ct-auth-service
+    ports:
+      - "8081:8081"
+    environment:
+      - DATABASE_URL=jdbc:postgresql://postgres-auth:5432/corruption_auth
+      - DATABASE_USERNAME=${DATABASE_USERNAME:-postgres}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD:-postgres}
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+      - CONFIG_SERVER_URL=http://config-server:8888
+      - JWT_SECRET=${JWT_SECRET:-ThisIsADevOnlySecretKeyThatIsAtLeast32BytesLongForHS256!!}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - INTERNAL_SERVICE_SECRET=${INTERNAL_SERVICE_SECRET:-change-me-internal-secret}
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  user-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/user-service/Dockerfile
+    container_name: ct-user-service
+    ports:
+      - "8082:8082"
+    environment:
+      - DATABASE_URL=jdbc:postgresql://postgres-user:5432/corruption_user
+      - DATABASE_USERNAME=${DATABASE_USERNAME:-postgres}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD:-postgres}
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+      - CONFIG_SERVER_URL=http://config-server:8888
+      - JWT_SECRET=${JWT_SECRET:-ThisIsADevOnlySecretKeyThatIsAtLeast32BytesLongForHS256!!}
+      - INTERNAL_SERVICE_SECRET=${INTERNAL_SERVICE_SECRET:-change-me-internal-secret}
+    depends_on:
+      postgres-user:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  complaint-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/complaint-service/Dockerfile
+    container_name: ct-complaint-service
+    ports:
+      - "8083:8083"
+    environment:
+      - DATABASE_URL=jdbc:postgresql://postgres-complaint:5432/corruption_complaint
+      - DATABASE_USERNAME=${DATABASE_USERNAME:-postgres}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD:-postgres}
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+      - CONFIG_SERVER_URL=http://config-server:8888
+      - JWT_SECRET=${JWT_SECRET:-ThisIsADevOnlySecretKeyThatIsAtLeast32BytesLongForHS256!!}
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - INTERNAL_SERVICE_SECRET=${INTERNAL_SERVICE_SECRET:-change-me-internal-secret}
+    depends_on:
+      postgres-complaint:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8083/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/notification-service/Dockerfile
+    container_name: ct-notification-service
+    ports:
+      - "8085:8085"
+    environment:
+      - DATABASE_URL=jdbc:postgresql://postgres-notification:5432/corruption_notification
+      - DATABASE_USERNAME=${DATABASE_USERNAME:-postgres}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD:-postgres}
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+      - CONFIG_SERVER_URL=http://config-server:8888
+      - JWT_SECRET=${JWT_SECRET:-ThisIsADevOnlySecretKeyThatIsAtLeast32BytesLongForHS256!!}
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    depends_on:
+      postgres-notification:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8085/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  audit-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/audit-service/Dockerfile
+    container_name: ct-audit-service
+    ports:
+      - "8086:8086"
+    environment:
+      - DATABASE_URL=jdbc:postgresql://postgres-audit:5432/corruption_audit
+      - DATABASE_USERNAME=${DATABASE_USERNAME:-postgres}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD:-postgres}
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+      - CONFIG_SERVER_URL=http://config-server:8888
+      - JWT_SECRET=${JWT_SECRET:-ThisIsADevOnlySecretKeyThatIsAtLeast32BytesLongForHS256!!}
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    depends_on:
+      postgres-audit:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8086/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  ai-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/ai-service/Dockerfile
+    container_name: ct-ai-service
+    ports:
+      - "8087:8087"
+    environment:
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+      - CONFIG_SERVER_URL=http://config-server:8888
+      - JWT_SECRET=${JWT_SECRET:-ThisIsADevOnlySecretKeyThatIsAtLeast32BytesLongForHS256!!}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.0-flash}
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8087/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 50s
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  embedding-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/embedding-service/Dockerfile
+    container_name: ct-embedding-service
+    ports:
+      - "8088:8088"
+    environment:
+      - DATABASE_URL=jdbc:postgresql://postgres-embedding:5432/corruption_embedding
+      - DATABASE_USERNAME=${DATABASE_USERNAME:-postgres}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD:-postgres}
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+      - CONFIG_SERVER_URL=http://config-server:8888
+      - JWT_SECRET=${JWT_SECRET:-ThisIsADevOnlySecretKeyThatIsAtLeast32BytesLongForHS256!!}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_EMBEDDING_MODEL=${GEMINI_EMBEDDING_MODEL:-text-embedding-004}
+      - EMBEDDING_DIMENSIONS=${EMBEDDING_DIMENSIONS:-768}
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    depends_on:
+      postgres-embedding:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8088/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  rag-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/rag-service/Dockerfile
+    container_name: ct-rag-service
+    ports:
+      - "8089:8089"
+    environment:
+      - DATABASE_URL=jdbc:postgresql://postgres-rag:5432/corruption_rag
+      - DATABASE_USERNAME=${DATABASE_USERNAME:-postgres}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD:-postgres}
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+      - CONFIG_SERVER_URL=http://config-server:8888
+      - JWT_SECRET=${JWT_SECRET:-ThisIsADevOnlySecretKeyThatIsAtLeast32BytesLongForHS256!!}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.0-flash}
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    depends_on:
+      postgres-rag:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8089/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  duplicate-detection-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/duplicate-detection-service/Dockerfile
+    container_name: ct-duplicate-detection-service
+    ports:
+      - "8090:8090"
+    environment:
+      - DATABASE_URL=jdbc:postgresql://postgres-duplicate:5432/corruption_duplicate
+      - DATABASE_USERNAME=${DATABASE_USERNAME:-postgres}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD:-postgres}
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+      - CONFIG_SERVER_URL=http://config-server:8888
+      - JWT_SECRET=${JWT_SECRET:-ThisIsADevOnlySecretKeyThatIsAtLeast32BytesLongForHS256!!}
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    depends_on:
+      postgres-duplicate:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8090/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  analytics-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/analytics-service/Dockerfile
+    container_name: ct-analytics-service
+    ports:
+      - "8091:8091"
+    environment:
+      - ANALYTICS_DB_URL=jdbc:postgresql://postgres-analytics:5432/corruption_analytics
+      - ANALYTICS_DB_USERNAME=${DATABASE_USERNAME:-postgres}
+      - ANALYTICS_DB_PASSWORD=${DATABASE_PASSWORD:-postgres}
+      - DATABASE_URL=jdbc:postgresql://postgres-analytics:5432/corruption_analytics
+      - DATABASE_USERNAME=${DATABASE_USERNAME:-postgres}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD:-postgres}
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+      - CONFIG_SERVER_URL=http://config-server:8888
+      - JWT_SECRET=${JWT_SECRET:-ThisIsADevOnlySecretKeyThatIsAtLeast32BytesLongForHS256!!}
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    depends_on:
+      postgres-analytics:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8091/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${FRONTEND_API_BASE_URL:-http://localhost:8080}
+    container_name: ct-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - corruption-tracker-net
+    restart: unless-stopped
+    profiles:
+      - frontend
+
+volumes:
+  postgres_auth_data:
+  postgres_user_data:
+  postgres_complaint_data:
+  postgres_notification_data:
+  postgres_audit_data:
+  postgres_embedding_data:
+  postgres_rag_data:
+  postgres_duplicate_data:
+  postgres_analytics_data:
+  redis_data:
+
+networks:
+  corruption-tracker-net:
+    driver: bridge

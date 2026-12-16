@@ -1,0 +1,8 @@
+# Configuration for investigation-service
+# Secrets must be provided via environment variables / secret managers
+
+spring:
+  application:
+    name: investigation-service
+
+# Service-specific overrides will be added in later phases

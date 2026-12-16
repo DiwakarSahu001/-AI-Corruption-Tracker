@@ -1,0 +1,61 @@
+server:
+  port: ${EMBEDDING_SERVICE_PORT:8088}
+
+spring:
+  application:
+    name: embedding-service
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  datasource:
+    url: ${EMBEDDING_DB_URL:jdbc:postgresql://localhost:5437/corruption_embedding}
+    username: ${EMBEDDING_DB_USERNAME:postgres}
+    password: ${EMBEDDING_DB_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: embedding-service-group
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+
+ai:
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    embedding-model: ${GEMINI_EMBEDDING_MODEL:text-embedding-004}
+    base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
+  embedding:
+    dimensions: ${EMBEDDING_DIMENSIONS:768}
+
+app:
+  kafka:
+    topics:
+      complaint-events: complaint-events
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+
+jwt:
+  secret: ${JWT_SECRET:ThisIsADevOnlySecretKeyThatIsAtLeast32BytesLongForHS256!!}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    root: INFO
+    com.corruptiontracker.embedding: INFO

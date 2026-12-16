@@ -1,0 +1,21 @@
+server:
+  port: 8090
+spring:
+  application:
+    name: duplicate-detection-service
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+app:
+  duplicate:
+    top-k: 10
+    high-threshold: 0.90
+    medium-threshold: 0.75
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true

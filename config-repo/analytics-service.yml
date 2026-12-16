@@ -1,0 +1,16 @@
+server:
+  port: 8091
+spring:
+  application:
+    name: analytics-service
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
