@@ -1,22 +1,28 @@
+
 server:
   port: ${COMPLAINT_SERVICE_PORT:8083}
 
 spring:
   application:
     name: complaint-service
+
   config:
     import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+
   datasource:
-    url: ${COMPLAINT_DB_URL:jdbc:postgresql://localhost:5434/corruption_complaint}
-    username: ${COMPLAINT_DB_USERNAME:postgres}
-    password: ${COMPLAINT_DB_PASSWORD:postgres}
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5434/corruption_complaint}
+    username: ${DATABASE_USERNAME:postgres}
+    password: ${DATABASE_PASSWORD:postgres}
+
   jpa:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+
   flyway:
     enabled: true
     baseline-on-migrate: true
+
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
@@ -27,6 +33,13 @@ spring:
       properties:
         enable.idempotence: true
         spring.json.add.type.headers: false
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
 
 app:
   kafka:
@@ -40,6 +53,7 @@ eureka:
       defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
     register-with-eureka: true
     fetch-registry: true
+
   instance:
     prefer-ip-address: true
 
@@ -58,12 +72,6 @@ logging:
     com.corruptiontracker.complaint: INFO
     org.springframework.kafka: INFO
 
-spring.data.redis:
-  host: ${REDIS_HOST:localhost}
-  port: ${REDIS_PORT:6379}
-  password: ${REDIS_PASSWORD:}
-  timeout: 2000ms
-
 resilience4j:
   circuitbreaker:
     instances:
@@ -72,11 +80,13 @@ resilience4j:
         failureRateThreshold: 50
         waitDurationInOpenState: 10s
         permittedNumberOfCallsInHalfOpenState: 3
+
   retry:
     instances:
       complaintService:
         maxAttempts: 3
         waitDuration: 500ms
+
   timelimiter:
     instances:
       complaintService:
